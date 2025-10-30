@@ -121,7 +121,7 @@ export function Compiler() {
           />
         </form>
         <div className="h-full min-h-[400px] lg:min-h-[600px]">
-            <OutputDisplay data={state.data} isLoading={isPending} />
+            <OutputDisplay data={state.data} isLoading={isPending} code={code} languageName={language.name} />
         </div>
       </div>
     </div>

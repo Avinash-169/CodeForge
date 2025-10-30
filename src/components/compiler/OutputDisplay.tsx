@@ -1,22 +1,63 @@
 'use client';
 
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Loader2, Sparkles } from 'lucide-react';
 import type { SubmissionResult } from '@/app/actions';
+import { explainCodeError } from '@/ai/flows/explain-code-error';
+import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 type OutputDisplayProps = {
   data: SubmissionResult | null;
   isLoading: boolean;
+  code: string;
+  languageName: string;
 };
 
-export function OutputDisplay({ data, isLoading }: OutputDisplayProps) {
+export function OutputDisplay({ data, isLoading, code, languageName }: OutputDisplayProps) {
+  const [isAskingAI, setIsAskingAI] = useState(false);
+  const [aiExplanation, setAiExplanation] = useState<string | null>(null);
+  const { toast } = useToast();
+
   const getStatusBadgeVariant = (statusId: number) => {
     if (statusId <= 2) return 'secondary'; // In Queue or Processing
     if (statusId === 3) return 'default'; // Accepted
     return 'destructive'; // Error states
   };
+
+  const handleAskAI = async () => {
+    if (!data || (!data.stderr && !data.compile_output)) {
+      toast({
+        title: 'No Error Found',
+        description: 'There is no error to explain.',
+      });
+      return;
+    }
+    
+    setIsAskingAI(true);
+    setAiExplanation(null);
+    try {
+      const result = await explainCodeError({
+        code: code,
+        errorMessage: data.stderr || data.compile_output || '',
+        language: languageName
+      });
+      setAiExplanation(result.explanation);
+    } catch(error) {
+      console.error(error);
+      toast({
+        title: 'AI Explanation Failed',
+        description: 'Could not get an explanation from the AI.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsAskingAI(false);
+    }
+  }
 
   const renderContent = (content: string | null, emptyMessage: string) => (
     <pre className="w-full text-sm p-4 bg-muted/50 dark:bg-muted/20 rounded-md h-full overflow-auto font-code">
@@ -52,10 +93,12 @@ export function OutputDisplay({ data, isLoading }: OutputDisplayProps) {
     );
   }
 
+  const hasError = !!data.stderr || !!data.compile_output;
+
   return (
     <Card className="h-full flex flex-col">
       <CardHeader>
-        <div className="flex justify-between items-start">
+        <div className="flex justify-between items-start flex-wrap gap-2">
             <div>
                 <CardTitle>Result</CardTitle>
                 <div className="flex items-center gap-2 mt-2 flex-wrap">
@@ -64,9 +107,29 @@ export function OutputDisplay({ data, isLoading }: OutputDisplayProps) {
                     {data.memory && <Badge variant="secondary">Memory: {data.memory} KB</Badge>}
                 </div>
             </div>
+            {hasError && (
+              <Button onClick={handleAskAI} variant="outline" size="sm" disabled={isAskingAI}>
+                {isAskingAI ? <Loader2 className="animate-spin" /> : <Sparkles />}
+                Ask AI for Errors
+              </Button>
+            )}
         </div>
       </CardHeader>
       <CardContent className="flex-grow pt-0 flex flex-col min-h-0">
+        {(isAskingAI || aiExplanation) && (
+            <div className='mb-4'>
+                {isAskingAI && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="animate-spin h-4 w-4" />Analyzing...</div>}
+                {aiExplanation && (
+                    <Alert>
+                      <Sparkles className="h-4 w-4" />
+                      <AlertTitle>AI Explanation</AlertTitle>
+                      <AlertDescription>
+                        {aiExplanation}
+                      </AlertDescription>
+                    </Alert>
+                )}
+            </div>
+        )}
         <Tabs defaultValue="output" className="flex-grow flex flex-col">
           <TabsList className="w-full grid grid-cols-3">
             <TabsTrigger value="output">Output</TabsTrigger>

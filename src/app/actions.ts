@@ -43,44 +43,55 @@ export async function compileCode(prevState: ActionState, formData: FormData): P
 
   const { sourceCode, languageId } = validatedFields.data;
 
-  const apiKey = process.env.JUDGE0_API_KEY;
-
-  if (!apiKey) {
-    return {
-      message: 'API key for Judge0 is not configured.',
-      error: 'Server configuration error.',
-      data: null,
-    };
-  }
-
   try {
     const response = await fetch(
-      'https://judge0-ce.p.rapidapi.com/submissions?base64_encoded=false&wait=true',
+      'https://api.jdoodle.com/v1/execute',
       {
         method: 'POST',
         headers: {
-          'x-rapidapi-key': apiKey,
-          'x-rapidapi-host': 'judge0-ce.p.rapidapi.com',
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          source_code: sourceCode,
-          language_id: Number(languageId),
+          script: sourceCode,
+          language: mapLanguageToJdoodle(Number(languageId)),
+          versionIndex: '0', // latest version
+          clientId: process.env.JDOODLE_CLIENT_ID,
+          clientSecret: process.env.JDOODLE_CLIENT_SECRET,
         }),
       }
     );
-
+    
     if (!response.ok) {
         const errorText = await response.text();
-        console.error("Judge0 API Error:", errorText);
+        console.error("Compiler API Error:", errorText);
         return {
             message: `API request failed with status ${response.status}.`,
-            error: `Judge0 API Error: ${errorText}`,
+            error: `Compiler API Error: ${errorText}`,
             data: null
         }
     }
+    
+    const result = await response.json();
 
-    const data: SubmissionResult = await response.json();
+    const data: SubmissionResult = {
+        stdout: result.output,
+        time: result.cpuTime,
+        memory: result.memory ? parseInt(result.memory) : null,
+        stderr: result.statusCode >= 400 ? result.output : null, // Jdoodle puts errors in output
+        token: 'jdoodle-token',
+        compile_output: result.statusCode === 200 ? null : result.output,
+        message: 'Execution finished',
+        status: {
+            id: result.statusCode === 200 ? 3 : 4, // 3: Accepted, 4: some error
+            description: result.statusCode === 200 ? 'Accepted' : 'Compilation or Runtime Error'
+        }
+    }
+
+    if (result.error) {
+        data.stderr = result.error;
+    }
+
+
     return { message: 'Code compiled successfully', data, error: null };
 
   } catch (error) {
@@ -91,4 +102,18 @@ export async function compileCode(prevState: ActionState, formData: FormData): P
       data: null,
     };
   }
+}
+
+function mapLanguageToJdoodle(languageId: number): string {
+    switch(languageId) {
+        case 63: return 'nodejs'; // Javascript
+        case 71: return 'python3';
+        case 74: return 'typescript';
+        case 54: return 'cpp';
+        case 62: return 'java';
+        case 51: return 'csharp';
+        case 60: return 'go';
+        case 73: return 'rust';
+        default: return 'nodejs';
+    }
 }
