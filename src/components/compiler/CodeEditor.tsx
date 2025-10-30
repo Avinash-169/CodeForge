@@ -37,83 +37,67 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
       preRef.current.scrollLeft = textareaRef.current.scrollLeft;
     }
   };
-
-  const handleInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const newCode = e.target.value;
-    setCode(newCode);
-  };
   
   useEffect(() => {
     handleScroll();
   }, [code]);
 
-  const sharedEditorStyle: React.CSSProperties = {
-    fontFamily: '"Source Code Pro", monospace',
-    fontSize: '1rem',
-    lineHeight: '1.5rem',
-    padding: '1rem',
-    paddingLeft: '4.5rem',
-    margin: 0,
-    border: 0,
-    whiteSpace: 'pre',
-    overflowWrap: 'normal',
-    overflow: 'hidden',
-  };
-
   return (
-    <div className="relative flex-grow w-full h-full min-h-[400px] lg:min-h-0 bg-[#1d1f21] rounded-md overflow-auto">
-      {/* Transparent TextArea for typing */}
+    <div 
+      className="relative flex-grow w-full h-full min-h-[400px] lg:min-h-0 bg-[#1d1f21] rounded-md overflow-hidden font-code text-base leading-6"
+      style={{
+        '--editor-padding': '1rem',
+        '--line-number-width': '3.5rem',
+        '--editor-padding-left': 'calc(var(--editor-padding) + var(--line-number-width))',
+      } as React.CSSProperties}
+    >
       <textarea
         ref={textareaRef}
         name="sourceCode"
         value={code}
-        onChange={handleInput}
+        onChange={(e) => setCode(e.target.value)}
         onScroll={handleScroll}
         placeholder="Enter your code here"
-        className="absolute inset-0 w-full h-full bg-transparent text-white caret-white resize-none outline-none z-10"
-        style={{
-          ...sharedEditorStyle,
-          color: 'transparent',
-          boxSizing: 'border-box'
-        }}
+        className="absolute inset-0 w-full h-full bg-transparent text-transparent caret-white resize-none outline-none z-10 p-[var(--editor-padding)] pl-[var(--editor-padding-left)]"
         spellCheck="false"
         wrap="off"
       />
 
-      {/* Syntax Highlight Layer */}
-      <div className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-        <SyntaxHighlighter
-          ref={preRef}
-          language={language}
-          style={tomorrowNight}
-          customStyle={{
-            ...sharedEditorStyle,
-            width: '100%',
-            height: '100%',
-            backgroundColor: 'transparent',
-            boxSizing: 'border-box'
-          }}
-          codeTagProps={{
-            style: {
-              fontFamily: 'inherit',
-              lineHeight: 'inherit',
-              fontSize: 'inherit',
-            },
-          }}
-          showLineNumbers
-          wrapLines={false}
-          lineNumberStyle={{
-            opacity: 0.5,
-            userSelect: 'none',
-            paddingRight: '1rem',
-            width: '3.5rem',
-            textAlign: 'left',
-            boxSizing: 'content-box',
-          }}
-        >
-          {code + ' \n'}
-        </SyntaxHighlighter>
-      </div>
+      <SyntaxHighlighter
+        ref={preRef}
+        language={language}
+        style={tomorrowNight}
+        customStyle={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          padding: 'var(--editor-padding)',
+          margin: 0,
+          overflow: 'hidden',
+          backgroundColor: 'transparent',
+          pointerEvents: 'none',
+        }}
+        codeTagProps={{
+          style: {
+            fontFamily: 'inherit',
+            lineHeight: 'inherit',
+            fontSize: 'inherit',
+          },
+        }}
+        showLineNumbers
+        wrapLines={false}
+        lineNumberStyle={{
+          opacity: 0.5,
+          userSelect: 'none',
+          width: 'var(--line-number-width)',
+          paddingRight: '1rem',
+          textAlign: 'left',
+          boxSizing: 'content-box',
+        }}
+      >
+        {code + ' \n'}
+      </SyntaxHighlighter>
     </div>
   );
 }
