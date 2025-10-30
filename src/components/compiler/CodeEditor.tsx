@@ -43,25 +43,37 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
   }, [code]);
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      const textarea = textareaRef.current;
-      if (textarea) {
-        const { selectionStart, selectionEnd, value } = textarea;
-        const currentLineStart = value.lastIndexOf('\n', selectionStart - 1) + 1;
-        const currentLine = value.substring(currentLineStart, selectionStart);
-        const indentationMatch = currentLine.match(/^\s*/);
-        const indentation = indentationMatch ? indentationMatch[0] : '';
-        
-        const newCode = `${value.substring(0, selectionStart)}\n${indentation}${value.substring(selectionEnd)}`;
-        setCode(newCode);
+    const textarea = textareaRef.current;
+    if (!textarea) return;
 
-        setTimeout(() => {
-          const newCursorPos = selectionStart + 1 + indentation.length;
-          textarea.selectionStart = newCursorPos;
-          textarea.selectionEnd = newCursorPos;
-        }, 0);
-      }
+    const { selectionStart, selectionEnd, value } = textarea;
+    const key = e.key;
+
+    if (key === 'Enter') {
+      e.preventDefault();
+      const currentLineStart = value.lastIndexOf('\n', selectionStart - 1) + 1;
+      const currentLine = value.substring(currentLineStart, selectionStart);
+      const indentationMatch = currentLine.match(/^\s*/);
+      const indentation = indentationMatch ? indentationMatch[0] : '';
+      
+      const newCode = `${value.substring(0, selectionStart)}\n${indentation}${value.substring(selectionEnd)}`;
+      setCode(newCode);
+
+      setTimeout(() => {
+        const newCursorPos = selectionStart + 1 + indentation.length;
+        textarea.selectionStart = newCursorPos;
+        textarea.selectionEnd = newCursorPos;
+      }, 0);
+    } else if (key === '(' || key === '[' || key === '{') {
+      e.preventDefault();
+      const closingChar = { '(': ')', '[': ']', '{': '}' }[key];
+      const newCode = `${value.substring(0, selectionStart)}${key}${closingChar}${value.substring(selectionEnd)}`;
+      setCode(newCode);
+
+      setTimeout(() => {
+        textarea.selectionStart = selectionStart + 1;
+        textarea.selectionEnd = selectionStart + 1;
+      }, 0);
     }
   };
 
