@@ -55,6 +55,7 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
     margin: 0,
     width: '100%',
     height: '100%',
+    boxSizing: 'border-box',
   };
 
   const highlighterPadding = '1rem';
@@ -124,7 +125,7 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
           textAlign: 'left',
           color: 'rgba(255, 255, 255, 0.3)',
           userSelect: 'none',
-          boxSizing: 'content-box',
+          boxSizing: 'border-box',
         }}
       >
         {code + ' \n'}
