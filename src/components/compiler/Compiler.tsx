@@ -6,7 +6,6 @@ import { compileCode } from '@/app/actions';
 import { LANGUAGES, type Language } from '@/lib/languages';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { OutputDisplay } from './OutputDisplay';
 import { Code, Loader2, Play, Sparkles, Trash2, Bug } from 'lucide-react';
@@ -15,6 +14,7 @@ import AIChat from './AIChat';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { analyzeAndFixCode } from '@/ai/flows/analyze-and-fix-code';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { CodeEditor } from './CodeEditor';
 
 const initialState = {
   message: '',
@@ -139,16 +139,13 @@ export function Compiler() {
             )}
             <form id="code-form" action={(formData) => startTransition(() => formAction(formData))} className="flex flex-col flex-grow">
               <input type="hidden" name="languageId" value={language.id} />
-              <Textarea
-                name="sourceCode"
-                value={code}
-                onChange={(e) => {
-                  setCode(e.target.value)
+              <CodeEditor
+                language={language.value}
+                code={code}
+                setCode={(newCode) => {
+                  setCode(newCode);
                   if (analysisResult) setAnalysisResult(null);
                 }}
-                placeholder="Enter your code here"
-                className="font-code text-base flex-grow w-full h-full min-h-[400px] lg:min-h-[600px] resize-none"
-                spellCheck="false"
               />
             </form>
         </div>
@@ -158,7 +155,7 @@ export function Compiler() {
       </div>
       <Sheet open={isAiChatOpen} onOpenChange={setIsAiChatOpen}>
         <SheetContent className="md:max-w-md lg:max-w-lg p-0">
-           <AIChat code={code} setCode={handleSetCode} />
+           <AIChat code={code} setCode={handleSetCode} languageName={language.name} />
         </SheetContent>
       </Sheet>
     </div>

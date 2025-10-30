@@ -7,11 +7,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Loader2, Send } from 'lucide-react';
 import { editCode } from '@/ai/flows/edit-code';
 import { useToast } from '@/hooks/use-toast';
-import { LANGUAGES } from '@/lib/languages';
 
 type AIChatProps = {
   code: string;
   setCode: (code: string) => void;
+  languageName: string;
 };
 
 type Message = {
@@ -19,7 +19,7 @@ type Message = {
   content: string;
 };
 
-export default function AIChat({ code, setCode }: AIChatProps) {
+export default function AIChat({ code, setCode, languageName }: AIChatProps) {
   const [prompt, setPrompt] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -45,12 +45,10 @@ export default function AIChat({ code, setCode }: AIChatProps) {
     setIsLoading(true);
 
     try {
-      const currentLanguage = LANGUAGES.find(lang => lang.id.toString() === document.querySelector<HTMLInputElement>('input[name="languageId"]')?.value)?.name || 'javascript';
-
       const result = await editCode({
         code: code,
         instruction: currentPrompt,
-        language: currentLanguage
+        language: languageName
       });
 
       if (result.editedCode) {
