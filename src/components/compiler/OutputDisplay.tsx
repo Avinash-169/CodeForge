@@ -156,7 +156,7 @@ export function OutputDisplay({ data, isLoading, code, languageName, stdin, setS
           </TabsContent>
           <TabsContent value="error" className="flex-grow mt-2 relative">
             {renderContent(data?.stderr ?? null, "No error output (stderr).")}
-          </Tabs-Content>
+          </TabsContent>
            <TabsContent value="compilation" className="flex-grow mt-2 relative">
             {renderContent(data?.compile_output ?? null, "No compilation output.")}
           </TabsContent>
