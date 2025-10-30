@@ -4,6 +4,7 @@
  * @fileOverview A flow to edit code based on user instructions.
  *
  * - editCode - A function that edits code.
+ * - editCodeStream - A function that streams the edited code.
  * - EditCodeInput - The input type for the editCode function.
  * - EditCodeOutput - The return type for the editCode function.
  */
@@ -13,22 +14,32 @@ import {z} from 'genkit';
 
 const EditCodeInputSchema = z.object({
   code: z.string().describe('The source code to edit.'),
-  instruction: z.string().describe('The user\'s instruction on how to edit the code.'),
+  instruction: z.string().describe("The user's instruction on how to edit the code."),
   language: z.string().describe('The programming language of the code.'),
 });
 export type EditCodeInput = z.infer<typeof EditCodeInputSchema>;
 
 const EditCodeOutputSchema = z.object({
-  editedCode: z
-    .string()
-    .describe('The complete, edited code.'),
+  editedCode: z.string().describe('The complete, edited code.'),
 });
 export type EditCodeOutput = z.infer<typeof EditCodeOutputSchema>;
 
-export async function editCode(
-  input: EditCodeInput
-): Promise<EditCodeOutput> {
+
+export async function editCode(input: EditCodeInput): Promise<EditCodeOutput> {
   return editCodeFlow(input);
+}
+
+export async function editCodeStream(input: EditCodeInput): Promise<ReadableStream<string>> {
+    const {stream} = editCodeFlow.stream(input);
+    const textStream = new ReadableStream({
+        async start(controller) {
+            for await (const chunk of stream) {
+                controller.enqueue(chunk.editedCode);
+            }
+            controller.close();
+        },
+    });
+    return textStream;
 }
 
 const prompt = ai.definePrompt({
@@ -45,14 +56,14 @@ Follow these rules strictly:
 Language: {{{language}}}
 
 Instruction:
-\'\'\'
+'''
 {{{instruction}}}
-\'\'\'
+'''
 
 Code to edit:
-\'\'\'
+'''
 {{{code}}}
-\'\'\'
+'''
 `,
 });
 

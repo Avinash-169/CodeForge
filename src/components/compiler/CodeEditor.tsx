@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef, useEffect } from 'react';
 import { Light as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { tomorrowNight } from 'react-syntax-highlighter/dist/esm/styles/hljs';
 import js from 'react-syntax-highlighter/dist/esm/languages/hljs/javascript';
@@ -28,18 +29,35 @@ type CodeEditorProps = {
 };
 
 export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const preRef = useRef<HTMLPreElement>(null);
+
+  const handleScroll = () => {
+    if (textareaRef.current && preRef.current) {
+      preRef.current.scrollTop = textareaRef.current.scrollTop;
+      preRef.current.scrollLeft = textareaRef.current.scrollLeft;
+    }
+  };
+
+  useEffect(() => {
+    handleScroll();
+  }, [code]);
+
   return (
     <div className="relative flex-grow w-full h-full min-h-[400px] lg:min-h-[600px]">
       <Textarea
+        ref={textareaRef}
         name="sourceCode"
         value={code}
         onChange={(e) => setCode(e.target.value)}
+        onScroll={handleScroll}
         placeholder="Enter your code here"
         className="font-code text-base absolute inset-0 w-full h-full p-4 bg-transparent text-transparent caret-white resize-none z-10"
         spellCheck="false"
       />
-      <div className="absolute inset-0 w-full h-full rounded-md overflow-hidden bg-[#1d1f21]">
+      <div className="absolute inset-0 w-full h-full rounded-md overflow-hidden bg-[#1d1f21]" aria-hidden="true">
         <SyntaxHighlighter
+          ref={preRef}
           language={language}
           style={tomorrowNight}
           customStyle={{
@@ -50,7 +68,8 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
             fontSize: '0.9375rem',
             lineHeight: '1.5rem',
             fontFamily: '"Source Code Pro", monospace',
-            backgroundColor: '#1d1f21'
+            backgroundColor: '#1d1f21',
+            overflow: 'hidden',
           }}
           codeTagProps={{
              style: {
@@ -58,10 +77,10 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
              }
           }}
           showLineNumbers
-          wrapLines
+          wrapLines={false} // Disable built-in wrapping to sync with textarea
           lineNumberStyle={{ opacity: 0.5, userSelect: 'none' }}
         >
-          {code}
+          {code + ' '}
         </SyntaxHighlighter>
       </div>
     </div>

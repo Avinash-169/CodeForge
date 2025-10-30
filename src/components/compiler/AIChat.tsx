@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Send } from 'lucide-react';
-import { editCode } from '@/ai/flows/edit-code';
 import { useToast } from '@/hooks/use-toast';
+import { editCodeStream } from '@/ai/flows/edit-code';
+
 
 type AIChatProps = {
   code: string;
@@ -44,26 +45,30 @@ export default function AIChat({ code, setCode, languageName, onClose }: AIChatP
     const currentPrompt = prompt;
     setPrompt('');
     setIsLoading(true);
+    setCode(''); // Clear the editor for streaming
 
     try {
-      const result = await editCode({
+      const stream = await editCodeStream({
         code: code,
         instruction: currentPrompt,
         language: languageName
       });
 
-      if (result.editedCode) {
-        setCode(result.editedCode);
-        const assistantMessage: Message = { role: 'assistant', content: "I've updated the code for you." };
-        setMessages((prev) => [...prev, assistantMessage]);
-        onClose(); // Close the chat on success
-      } else {
-        throw new Error("The AI didn't return any code.");
+      let accumulatedCode = "";
+      for await (const chunk of stream) {
+        accumulatedCode += chunk;
+        setCode(accumulatedCode);
       }
+      
+      const assistantMessage: Message = { role: 'assistant', content: "I've updated the code for you." };
+      setMessages((prev) => [...prev, assistantMessage]);
+      onClose(); // Close the chat on success
+      
     } catch (error) {
       console.error(error);
       const errorMessage: Message = { role: 'assistant', content: 'Sorry, I was unable to edit the code.' };
       setMessages((prev) => [...prev, errorMessage]);
+      setCode(code); // Restore original code on error
       toast({
         title: 'AI Edit Failed',
         description: 'Could not apply the changes.',
