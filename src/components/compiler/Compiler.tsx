@@ -24,6 +24,7 @@ const initialState = {
 
 export function Compiler() {
   const [code, setCode] = useState(LANGUAGES[0].template);
+  const [stdin, setStdin] = useState('');
   const [language, setLanguage] = useState<Language>(LANGUAGES[0]);
   const [state, formAction] = useFormState(compileCode, initialState);
   const [isPending, startTransition] = useTransition();
@@ -127,7 +128,7 @@ export function Compiler() {
       </Card>
       
       <div className={`grid md:grid-cols-2 gap-4 flex-grow min-h-0`}>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 min-h-0">
              {analysisResult && (
               <Alert>
                 <Bug className="h-4 w-4" />
@@ -137,8 +138,9 @@ export function Compiler() {
                 </AlertDescription>
               </Alert>
             )}
-            <form id="code-form" action={(formData) => startTransition(() => formAction(formData))} className="flex flex-col flex-grow">
+            <form id="code-form" action={(formData) => startTransition(() => formAction(formData))} className="flex flex-col flex-grow min-h-0">
               <input type="hidden" name="languageId" value={language.id} />
+              <input type="hidden" name="stdin" value={stdin} />
               <CodeEditor
                 language={language.value}
                 code={code}
@@ -150,7 +152,7 @@ export function Compiler() {
             </form>
         </div>
         <div className="flex flex-col h-full min-h-[400px]">
-            <OutputDisplay data={state.data} isLoading={isPending} code={code} languageName={language.name} />
+            <OutputDisplay data={state.data} isLoading={isPending} code={code} languageName={language.name} stdin={stdin} setStdin={setStdin} />
         </div>
       </div>
       <Sheet open={isAiChatOpen} onOpenChange={setIsAiChatOpen}>

@@ -5,6 +5,7 @@ import { z } from 'zod';
 const schema = z.object({
   sourceCode: z.string(),
   languageId: z.string(),
+  stdin: z.string(),
 });
 
 export type SubmissionResult = {
@@ -31,6 +32,7 @@ export async function compileCode(prevState: ActionState, formData: FormData): P
   const validatedFields = schema.safeParse({
     sourceCode: formData.get('sourceCode'),
     languageId: formData.get('languageId'),
+    stdin: formData.get('stdin'),
   });
 
   if (!validatedFields.success) {
@@ -41,7 +43,7 @@ export async function compileCode(prevState: ActionState, formData: FormData): P
     };
   }
 
-  const { sourceCode, languageId } = validatedFields.data;
+  const { sourceCode, languageId, stdin } = validatedFields.data;
 
   try {
     const response = await fetch(
@@ -56,6 +58,7 @@ export async function compileCode(prevState: ActionState, formData: FormData): P
         body: JSON.stringify({
           source_code: sourceCode,
           language_id: Number(languageId),
+          stdin: stdin,
         }),
       }
     );

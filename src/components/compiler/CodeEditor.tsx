@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useEffect, CSSProperties } from 'react';
+import { useRef, useEffect, CSSProperties, KeyboardEvent } from 'react';
 import { Light as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { tomorrowNight } from 'react-syntax-highlighter/dist/esm/styles/hljs';
 import js from 'react-syntax-highlighter/dist/esm/languages/hljs/javascript';
@@ -42,47 +42,64 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
     handleScroll();
   }, [code]);
 
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const textarea = textareaRef.current;
+      if (textarea) {
+        const { selectionStart, selectionEnd, value } = textarea;
+        const currentLineStart = value.lastIndexOf('\n', selectionStart - 1) + 1;
+        const currentLine = value.substring(currentLineStart, selectionStart);
+        const indentationMatch = currentLine.match(/^\s*/);
+        const indentation = indentationMatch ? indentationMatch[0] : '';
+        
+        const newCode = `${value.substring(0, selectionStart)}\n${indentation}${value.substring(selectionEnd)}`;
+        setCode(newCode);
+
+        setTimeout(() => {
+          const newCursorPos = selectionStart + 1 + indentation.length;
+          textarea.selectionStart = newCursorPos;
+          textarea.selectionEnd = newCursorPos;
+        }, 0);
+      }
+    }
+  };
+
   const sharedEditorStyles: CSSProperties = {
     fontFamily: '"Source Code Pro", monospace',
     fontSize: '1rem',
     lineHeight: '1.5',
     whiteSpace: 'pre',
-    overflowWrap: 'normal',
     wordSpacing: 'normal',
     wordBreak: 'normal',
     tabSize: 4,
     hyphens: 'none',
     margin: 0,
+    padding: '1rem',
     width: '100%',
     height: '100%',
     boxSizing: 'border-box',
+    backgroundColor: 'transparent',
   };
 
-  const highlighterPadding = '1rem';
-  const lineNumberWidth = '3.5rem';
+  const lineNumberWidth = '3rem';
 
   const textareaStyles: CSSProperties = {
     ...sharedEditorStyles,
     position: 'absolute',
     inset: 0,
-    paddingTop: highlighterPadding,
-    paddingRight: highlighterPadding,
-    paddingBottom: highlighterPadding,
-    paddingLeft: `calc(${lineNumberWidth} + ${highlighterPadding})`,
-    backgroundColor: 'transparent',
     color: 'transparent',
     caretColor: 'white',
     resize: 'none',
     outline: 'none',
     zIndex: 1,
+    paddingLeft: `calc(${lineNumberWidth} + 1rem)`,
   };
 
   const syntaxHighlighterStyles: CSSProperties = {
     ...sharedEditorStyles,
     position: 'relative',
-    padding: highlighterPadding,
     overflow: 'hidden',
-    backgroundColor: 'transparent',
     pointerEvents: 'none',
     zIndex: 0,
   };
@@ -97,6 +114,7 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
         value={code}
         onChange={(e) => setCode(e.target.value)}
         onScroll={handleScroll}
+        onKeyDown={handleKeyDown}
         placeholder="Enter your code here"
         className="bg-transparent text-transparent caret-white resize-none outline-none z-10"
         style={textareaStyles}
@@ -125,7 +143,6 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
           textAlign: 'left',
           color: 'rgba(255, 255, 255, 0.3)',
           userSelect: 'none',
-          boxSizing: 'border-box',
         }}
       >
         {code + ' \n'}

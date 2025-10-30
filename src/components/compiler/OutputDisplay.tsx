@@ -10,15 +10,18 @@ import type { SubmissionResult } from '@/app/actions';
 import { explainCodeError } from '@/ai/flows/explain-code-error';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Textarea } from '../ui/textarea';
 
 type OutputDisplayProps = {
   data: SubmissionResult | null;
   isLoading: boolean;
   code: string;
   languageName: string;
+  stdin: string;
+  setStdin: (stdin: string) => void;
 };
 
-export function OutputDisplay({ data, isLoading, code, languageName }: OutputDisplayProps) {
+export function OutputDisplay({ data, isLoading, code, languageName, stdin, setStdin }: OutputDisplayProps) {
   const [isAskingAI, setIsAskingAI] = useState(false);
   const [aiExplanation, setAiExplanation] = useState<string | null>(null);
   const { toast } = useToast();
@@ -80,20 +83,7 @@ export function OutputDisplay({ data, isLoading, code, languageName }: OutputDis
     );
   }
 
-  if (!data) {
-    return (
-      <Card className="h-full flex flex-col">
-        <CardHeader>
-          <CardTitle>Output</CardTitle>
-        </CardHeader>
-        <CardContent className="flex-grow flex items-center justify-center text-muted-foreground">
-          <p>Run code to see the output here.</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  const hasError = !!data.stderr || !!data.compile_output;
+  const hasError = !!data?.stderr || !!data?.compile_output;
 
   return (
     <Card className="h-full flex flex-col">
@@ -101,11 +91,13 @@ export function OutputDisplay({ data, isLoading, code, languageName }: OutputDis
         <div className="flex justify-between items-start flex-wrap gap-2">
             <div>
                 <CardTitle>Result</CardTitle>
-                <div className="flex items-center gap-2 mt-2 flex-wrap">
-                    <Badge variant={getStatusBadgeVariant(data.status.id)}>{data.status.description}</Badge>
-                    {data.time && <Badge variant="secondary">Time: {data.time}s</Badge>}
-                    {data.memory && <Badge variant="secondary">Memory: {(data.memory / 1024).toFixed(2)} MB</Badge>}
-                </div>
+                {data && (
+                  <div className="flex items-center gap-2 mt-2 flex-wrap">
+                      <Badge variant={getStatusBadgeVariant(data.status.id)}>{data.status.description}</Badge>
+                      {data.time && <Badge variant="secondary">Time: {data.time}s</Badge>}
+                      {data.memory && <Badge variant="secondary">Memory: {(data.memory / 1024).toFixed(2)} MB</Badge>}
+                  </div>
+                )}
             </div>
             {hasError && (
               <Button onClick={handleAskAI} variant="outline" size="sm" disabled={isAskingAI}>
@@ -130,20 +122,29 @@ export function OutputDisplay({ data, isLoading, code, languageName }: OutputDis
                 )}
             </div>
         )}
-        <Tabs defaultValue="output" className="flex-grow flex flex-col">
-          <TabsList className="w-full grid grid-cols-3">
+        <Tabs defaultValue="output" className="flex-grow flex flex-col min-h-0">
+          <TabsList className="w-full grid grid-cols-4">
+            <TabsTrigger value="input">Input</TabsTrigger>
             <TabsTrigger value="output">Output</TabsTrigger>
-            <TabsTrigger value="error" disabled={!data.stderr}>Error</TabsTrigger>
-            <TabsTrigger value="compilation" disabled={!data.compile_output}>Compilation</TabsTrigger>
+            <TabsTrigger value="error" disabled={!data?.stderr}>Error</TabsTrigger>
+            <TabsTrigger value="compilation" disabled={!data?.compile_output}>Compilation</TabsTrigger>
           </TabsList>
+           <TabsContent value="input" className="flex-grow mt-2 relative">
+             <Textarea 
+                placeholder="Enter program input (stdin)" 
+                className="w-full h-full font-code resize-none"
+                value={stdin}
+                onChange={(e) => setStdin(e.target.value)}
+              />
+          </TabsContent>
           <TabsContent value="output" className="flex-grow mt-2 relative">
-            {renderContent(data.stdout, "No output (stdout).")}
+            {renderContent(data?.stdout ?? null, data ? "No output (stdout)." : "Run code to see the output here.")}
           </TabsContent>
           <TabsContent value="error" className="flex-grow mt-2 relative">
-            {renderContent(data.stderr, "No error output (stderr).")}
+            {renderContent(data?.stderr ?? null, "No error output (stderr).")}
           </TabsContent>
            <TabsContent value="compilation" className="flex-grow mt-2 relative">
-            {renderContent(data.compile_output, "No compilation output.")}
+            {renderContent(data?.compile_output ?? null, "No compilation output.")}
           </TabsContent>
         </Tabs>
       </CardContent>
