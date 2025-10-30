@@ -155,7 +155,12 @@ export function Compiler() {
       </div>
       <Sheet open={isAiChatOpen} onOpenChange={setIsAiChatOpen}>
         <SheetContent className="md:max-w-md lg:max-w-lg p-0">
-           <AIChat code={code} setCode={handleSetCode} languageName={language.name} />
+           <AIChat 
+            code={code} 
+            setCode={handleSetCode} 
+            languageName={language.name} 
+            onClose={() => setIsAiChatOpen(false)}
+           />
         </SheetContent>
       </Sheet>
     </div>

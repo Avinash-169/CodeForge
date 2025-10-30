@@ -12,6 +12,7 @@ type AIChatProps = {
   code: string;
   setCode: (code: string) => void;
   languageName: string;
+  onClose: () => void;
 };
 
 type Message = {
@@ -19,7 +20,7 @@ type Message = {
   content: string;
 };
 
-export default function AIChat({ code, setCode, languageName }: AIChatProps) {
+export default function AIChat({ code, setCode, languageName, onClose }: AIChatProps) {
   const [prompt, setPrompt] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -55,6 +56,7 @@ export default function AIChat({ code, setCode, languageName }: AIChatProps) {
         setCode(result.editedCode);
         const assistantMessage: Message = { role: 'assistant', content: "I've updated the code for you." };
         setMessages((prev) => [...prev, assistantMessage]);
+        onClose(); // Close the chat on success
       } else {
         throw new Error("The AI didn't return any code.");
       }
