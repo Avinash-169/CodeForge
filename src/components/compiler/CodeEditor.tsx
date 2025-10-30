@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useEffect, CSSProperties, KeyboardEvent } from 'react';
+import { useRef, useEffect, CSSProperties, KeyboardEvent, useState } from 'react';
 import { Light as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { tomorrowNight } from 'react-syntax-highlighter/dist/esm/styles/hljs';
 import js from 'react-syntax-highlighter/dist/esm/languages/hljs/javascript';
@@ -31,6 +31,36 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const preRef = useRef<HTMLPreElement>(null);
 
+  const [history, setHistory] = useState<string[]>([code]);
+  const [historyIndex, setHistoryIndex] = useState(0);
+
+  useEffect(() => {
+    // When code is changed from outside (e.g., AI edit), reset history
+    if (code !== history[historyIndex]) {
+        const newHistory = history.slice(0, historyIndex + 1);
+        newHistory.push(code);
+        setHistory(newHistory);
+        setHistoryIndex(newHistory.length - 1);
+    }
+  }, [code]);
+
+  const updateCodeAndHistory = (newCode: string, cursorOffset: number = 0) => {
+    const newHistory = history.slice(0, historyIndex + 1);
+    newHistory.push(newCode);
+    setHistory(newHistory);
+    setHistoryIndex(newHistory.length - 1);
+    setCode(newCode);
+
+    const textarea = textareaRef.current;
+    if(textarea) {
+        const newCursorPos = (textarea.selectionStart || 0) + cursorOffset;
+         setTimeout(() => {
+            textarea.selectionStart = newCursorPos;
+            textarea.selectionEnd = newCursorPos;
+        }, 0);
+    }
+  };
+  
   const handleScroll = () => {
     if (textareaRef.current && preRef.current) {
       preRef.current.scrollTop = textareaRef.current.scrollTop;
@@ -49,6 +79,26 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
     const { selectionStart, selectionEnd, value } = textarea;
     const key = e.key;
 
+    // Undo/Redo
+    if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if(e.shiftKey) { // Redo
+             if (historyIndex < history.length - 1) {
+                const newIndex = historyIndex + 1;
+                setHistoryIndex(newIndex);
+                setCode(history[newIndex]);
+            }
+        } else { // Undo
+             if (historyIndex > 0) {
+                const newIndex = historyIndex - 1;
+                setHistoryIndex(newIndex);
+                setCode(history[newIndex]);
+            }
+        }
+        return;
+    }
+
+
     if (key === 'Enter') {
       e.preventDefault();
       const currentLineStart = value.lastIndexOf('\n', selectionStart - 1) + 1;
@@ -57,25 +107,25 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
       const indentation = indentationMatch ? indentationMatch[0] : '';
       
       const newCode = `${value.substring(0, selectionStart)}\n${indentation}${value.substring(selectionEnd)}`;
-      setCode(newCode);
+      updateCodeAndHistory(newCode, indentation.length + 1);
 
-      setTimeout(() => {
-        const newCursorPos = selectionStart + 1 + indentation.length;
-        textarea.selectionStart = newCursorPos;
-        textarea.selectionEnd = newCursorPos;
-      }, 0);
     } else if (key === '(' || key === '[' || key === '{') {
       e.preventDefault();
       const closingChar = { '(': ')', '[': ']', '{': '}' }[key];
       const newCode = `${value.substring(0, selectionStart)}${key}${closingChar}${value.substring(selectionEnd)}`;
-      setCode(newCode);
-
-      setTimeout(() => {
-        textarea.selectionStart = selectionStart + 1;
-        textarea.selectionEnd = selectionStart + 1;
-      }, 0);
+      updateCodeAndHistory(newCode, 1);
     }
   };
+  
+  const handleCodeChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      const newCode = e.target.value;
+      const newHistory = history.slice(0, historyIndex + 1);
+      newHistory.push(newCode);
+
+      setHistory(newHistory);
+      setHistoryIndex(newHistory.length - 1);
+      setCode(newCode);
+  }
 
   const sharedEditorStyles: CSSProperties = {
     fontFamily: '"Source Code Pro", monospace',
@@ -92,6 +142,7 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
     height: '100%',
     boxSizing: 'border-box',
     backgroundColor: 'transparent',
+    overflow: 'auto'
   };
 
   const lineNumberWidth = '3rem';
@@ -114,6 +165,7 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
     overflow: 'hidden',
     pointerEvents: 'none',
     zIndex: 0,
+    paddingLeft: `calc(${lineNumberWidth} + 1rem)`,
   };
 
   return (
@@ -124,7 +176,7 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
         ref={textareaRef}
         name="sourceCode"
         value={code}
-        onChange={(e) => setCode(e.target.value)}
+        onChange={handleCodeChange}
         onScroll={handleScroll}
         onKeyDown={handleKeyDown}
         placeholder="Enter your code here"
@@ -155,6 +207,12 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
           textAlign: 'left',
           color: 'rgba(255, 255, 255, 0.3)',
           userSelect: 'none',
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          paddingTop: '1rem',
+          height: '100%',
+          boxSizing: 'border-box'
         }}
       >
         {code + ' \n'}

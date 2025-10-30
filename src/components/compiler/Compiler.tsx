@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { OutputDisplay } from './OutputDisplay';
-import { Code, Loader2, Play, Sparkles, Trash2, Bug } from 'lucide-react';
+import { Code, Loader2, Play, Sparkles, Trash2, Bug, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import AIChat from './AIChat';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
@@ -32,6 +32,8 @@ export function Compiler() {
   const [analysisResult, setAnalysisResult] = useState<{ explanation: string; fixedCode: string } | null>(null);
   const { toast } = useToast();
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
+  const [animateRun, setAnimateRun] = useState(false);
+  const [animateAnalyze, setAnimateAnalyze] = useState(false);
 
   useEffect(() => {
     if (state.message && state.error) {
@@ -62,6 +64,7 @@ export function Compiler() {
       toast({ title: 'Code is empty', description: 'Please enter some code to analyze.' });
       return;
     }
+    setAnimateAnalyze(true);
     setIsAnalyzing(true);
     setAnalysisResult(null);
     try {
@@ -85,6 +88,15 @@ export function Compiler() {
     setCode(newCode);
     setAnalysisResult(null);
   }, []);
+  
+  const onRunClick = (e: React.MouseEvent) => {
+    setAnimateRun(true);
+  }
+
+  const onFormSubmit = (formData: FormData) => {
+    startTransition(() => formAction(formData));
+  };
+
 
   return (
     <div className="flex flex-col h-full gap-4">
@@ -111,7 +123,13 @@ export function Compiler() {
                   AI Edit
                 </Button>
                 <div className="flex-grow" />
-                <Button onClick={handleAnalyzeAndFix} variant="outline" disabled={isAnalyzing || isPending}>
+                <Button 
+                    onClick={handleAnalyzeAndFix} 
+                    variant="outline" 
+                    disabled={isAnalyzing || isPending}
+                    className={`relative overflow-hidden ${animateAnalyze ? 'animate-shine' : ''}`}
+                    onAnimationEnd={() => setAnimateAnalyze(false)}
+                >
                     {isAnalyzing ? <Loader2 className="animate-spin" /> : <Bug />}
                     Find & Fix Bugs
                 </Button>
@@ -119,7 +137,14 @@ export function Compiler() {
                     <Trash2 />
                     Clear
                 </Button>
-                <Button type="submit" form="code-form" disabled={isPending} className="bg-accent hover:bg-accent/90 text-accent-foreground">
+                <Button 
+                    type="submit" 
+                    form="code-form" 
+                    disabled={isPending} 
+                    className={`bg-accent hover:bg-accent/90 text-accent-foreground relative overflow-hidden ${animateRun ? 'animate-shine' : ''}`}
+                    onAnimationEnd={() => setAnimateRun(false)}
+                    onClick={onRunClick}
+                >
                     {isPending ? <Loader2 className="animate-spin" /> : <Play />}
                     Run
                 </Button>
@@ -132,13 +157,18 @@ export function Compiler() {
              {analysisResult && (
               <Alert>
                 <Bug className="h-4 w-4" />
-                <AlertTitle>AI Bug Analysis</AlertTitle>
+                <AlertTitle className="flex justify-between items-center">
+                  AI Bug Analysis
+                  <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setAnalysisResult(null)}>
+                    <X className="h-4 w-4" />
+                  </Button>
+                </AlertTitle>
                 <AlertDescription>
                   {analysisResult.explanation}
                 </AlertDescription>
               </Alert>
             )}
-            <form id="code-form" action={(formData) => startTransition(() => formAction(formData))} className="flex flex-col flex-grow min-h-0">
+            <form id="code-form" action={onFormSubmit} className="flex flex-col flex-grow min-h-0">
               <input type="hidden" name="languageId" value={language.id} />
               <input type="hidden" name="stdin" value={stdin} />
               <CodeEditor
