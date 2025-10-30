@@ -11,7 +11,7 @@ import { OutputDisplay } from './OutputDisplay';
 import { Code, Loader2, Play, Sparkles, Trash2, Bug } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import AIChat from './AIChat';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
+import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { analyzeAndFixCode } from '@/ai/flows/analyze-and-fix-code';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { CodeEditor } from './CodeEditor';
@@ -149,7 +149,7 @@ export function Compiler() {
               />
             </form>
         </div>
-        <div className="h-full min-h-[400px] lg:min-h-[600px]">
+        <div className="flex flex-col h-full min-h-[400px] lg:min-h-0">
             <OutputDisplay data={state.data} isLoading={isPending} code={code} languageName={language.name} />
         </div>
       </div>

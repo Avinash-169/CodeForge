@@ -38,6 +38,11 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
     }
   };
 
+  const handleInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const newCode = e.target.value;
+    setCode(newCode);
+  };
+  
   useEffect(() => {
     handleScroll();
   }, [code]);
@@ -55,23 +60,27 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
   };
 
   return (
-    <div className="relative flex-grow w-full h-full min-h-[400px] lg:min-h-[600px] bg-[#1d1f21] rounded-md overflow-hidden">
+    <div className="relative flex-grow w-full h-full min-h-[400px] lg:min-h-0 bg-[#1d1f21] rounded-md overflow-hidden">
+      {/* Transparent TextArea for typing */}
       <textarea
         ref={textareaRef}
         name="sourceCode"
         value={code}
-        onChange={(e) => setCode(e.target.value)}
+        onChange={handleInput}
         onScroll={handleScroll}
         placeholder="Enter your code here"
-        className="absolute inset-0 w-full h-full bg-transparent text-transparent caret-white resize-none outline-none z-10"
+        className="absolute inset-0 w-full h-full bg-transparent text-white caret-white resize-none outline-none z-10"
         style={{
           ...sharedEditorStyle,
-          paddingLeft: '3.5rem',
+          paddingLeft: '4.5rem',
+          color: 'transparent',
         }}
         spellCheck="false"
         wrap="off"
       />
-      <div className="absolute inset-0 w-full h-full overflow-auto" aria-hidden="true">
+
+      {/* Syntax Highlight Layer */}
+      <div className="absolute inset-0 w-full h-full overflow-auto pointer-events-none" aria-hidden="true">
         <SyntaxHighlighter
           ref={preRef}
           language={language}
@@ -80,25 +89,26 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
             ...sharedEditorStyle,
             width: '100%',
             height: '100%',
-            backgroundColor: '#1d1f21',
-            paddingLeft: '3.5rem',
+            backgroundColor: 'transparent',
+            paddingLeft: '4.5rem',
             overflow: 'hidden',
           }}
           codeTagProps={{
-             style: {
-                fontFamily: 'inherit',
-                lineHeight: 'inherit',
-                fontSize: 'inherit'
-             }
+            style: {
+              fontFamily: 'inherit',
+              lineHeight: 'inherit',
+              fontSize: 'inherit',
+            },
           }}
           showLineNumbers
-          wrapLines={false} 
+          wrapLines={false}
           lineNumberStyle={{
             opacity: 0.5,
             userSelect: 'none',
             paddingRight: '1rem',
             width: '3.5rem',
-            textAlign: 'left'
+            textAlign: 'left',
+            boxSizing: 'content-box',
           }}
         >
           {code + ' \n'}

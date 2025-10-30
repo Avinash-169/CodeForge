@@ -104,7 +104,7 @@ export function OutputDisplay({ data, isLoading, code, languageName }: OutputDis
                 <div className="flex items-center gap-2 mt-2 flex-wrap">
                     <Badge variant={getStatusBadgeVariant(data.status.id)}>{data.status.description}</Badge>
                     {data.time && <Badge variant="secondary">Time: {data.time}s</Badge>}
-                    {data.memory && <Badge variant="secondary">Memory: {data.memory} KB</Badge>}
+                    {data.memory && <Badge variant="secondary">Memory: {(data.memory / 1024).toFixed(2)} MB</Badge>}
                 </div>
             </div>
             {hasError && (
