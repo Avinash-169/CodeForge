@@ -12,6 +12,8 @@ import { useToast } from '@/hooks/use-toast';
 import { OutputDisplay } from './OutputDisplay';
 import { Code, Lightbulb, Loader2, Play, Trash2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { useSidebar } from '../ui/sidebar';
+import AIChat from './AIChat';
 
 const initialState = {
   message: '',
@@ -26,6 +28,8 @@ export function Compiler() {
   const [isPending, startTransition] = useTransition();
   const [isSuggesting, setIsSuggesting] = useState(false);
   const { toast } = useToast();
+  const { open: sidebarOpen } = useSidebar();
+
 
   useEffect(() => {
     if (state.message && state.error) {
@@ -108,7 +112,7 @@ export function Compiler() {
         </CardContent>
       </Card>
       
-      <div className="grid md:grid-cols-2 gap-4 flex-grow min-h-0">
+      <div className={`grid ${sidebarOpen ? 'md:grid-cols-1 lg:grid-cols-2' : 'md:grid-cols-2'} gap-4 flex-grow min-h-0`}>
         <form id="code-form" action={(formData) => startTransition(() => formAction(formData))} className="flex flex-col h-full">
           <input type="hidden" name="languageId" value={language.id} />
           <Textarea
@@ -124,6 +128,10 @@ export function Compiler() {
             <OutputDisplay data={state.data} isLoading={isPending} code={code} languageName={language.name} />
         </div>
       </div>
+       {/* This is a temporary container for the AIChat until we can place it in the sidebar */}
+       <div className="hidden">
+        <AIChat code={code} setCode={setCode} />
+       </div>
     </div>
   );
 }
