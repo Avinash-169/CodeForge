@@ -11,7 +11,6 @@ import csharp from 'react-syntax-highlighter/dist/esm/languages/hljs/csharp';
 import go from 'react-syntax-highlighter/dist/esm/languages/hljs/go';
 import rust from 'react-syntax-highlighter/dist/esm/languages/hljs/rust';
 import typescript from 'react-syntax-highlighter/dist/esm/languages/hljs/typescript';
-import { Textarea } from '@/components/ui/textarea';
 
 SyntaxHighlighter.registerLanguage('javascript', js);
 SyntaxHighlighter.registerLanguage('python', python);
@@ -43,38 +42,44 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
     handleScroll();
   }, [code]);
 
-  const editorStyle = {
+  // These styles must be perfectly synchronized between the textarea and the highlighter
+  const sharedEditorStyle: React.CSSProperties = {
+    fontFamily: '"Source Code Pro", monospace',
     fontSize: '1rem',
     lineHeight: '1.5rem',
-    fontFamily: '"Source Code Pro", monospace',
+    padding: '1rem',
+    margin: 0,
+    border: '0',
+    boxSizing: 'border-box',
+    whiteSpace: 'pre',
+    overflowWrap: 'normal'
   };
 
   return (
-    <div className="relative flex-grow w-full h-full min-h-[400px] lg:min-h-[600px]">
-      <Textarea
+    <div className="relative flex-grow w-full h-full min-h-[400px] lg:min-h-[600px] bg-[#1d1f21] rounded-md">
+      <textarea
         ref={textareaRef}
         name="sourceCode"
         value={code}
         onChange={(e) => setCode(e.target.value)}
         onScroll={handleScroll}
         placeholder="Enter your code here"
-        className="font-code absolute inset-0 w-full h-full p-4 bg-transparent text-transparent caret-white resize-none z-10"
-        style={editorStyle}
+        className="absolute inset-0 w-full h-full bg-transparent text-transparent caret-white resize-none outline-none z-10"
+        style={sharedEditorStyle}
         spellCheck="false"
+        wrap="off"
       />
-      <div className="absolute inset-0 w-full h-full rounded-md overflow-hidden bg-[#1d1f21]" aria-hidden="true">
+      <div className="absolute inset-0 w-full h-full rounded-md overflow-hidden" aria-hidden="true">
         <SyntaxHighlighter
           ref={preRef}
           language={language}
           style={tomorrowNight}
           customStyle={{
-            ...editorStyle,
+            ...sharedEditorStyle,
             width: '100%',
             height: '100%',
-            margin: 0,
-            padding: '1rem',
             backgroundColor: '#1d1f21',
-            overflow: 'hidden',
+            overflow: 'auto', // Use auto to allow scrolling
           }}
           codeTagProps={{
              style: {
