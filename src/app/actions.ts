@@ -45,18 +45,17 @@ export async function compileCode(prevState: ActionState, formData: FormData): P
 
   try {
     const response = await fetch(
-      'https://api.jdoodle.com/v1/execute',
+      'https://judge0-ce.p.rapidapi.com/submissions?base64_encoded=false&fields=*',
       {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+            'Content-Type': 'application/json',
+            'X-RapidAPI-Key': process.env.RAPIDAPI_KEY || '',
+            'X-RapidAPI-Host': 'judge0-ce.p.rapidapi.com'
         },
         body: JSON.stringify({
-          script: sourceCode,
-          language: mapLanguageToJdoodle(Number(languageId)),
-          versionIndex: '0', // latest version
-          clientId: process.env.JDOODLE_CLIENT_ID,
-          clientSecret: process.env.JDOODLE_CLIENT_SECRET,
+          source_code: sourceCode,
+          language_id: Number(languageId),
         }),
       }
     );
@@ -71,24 +70,35 @@ export async function compileCode(prevState: ActionState, formData: FormData): P
         }
     }
     
-    const result = await response.json();
-
-    const data: SubmissionResult = {
-        stdout: result.output,
-        time: result.cpuTime,
-        memory: result.memory ? parseInt(result.memory) : null,
-        stderr: result.statusCode >= 400 ? result.output : null, // Jdoodle puts errors in output
-        token: 'jdoodle-token',
-        compile_output: result.statusCode === 200 ? null : result.output,
-        message: 'Execution finished',
-        status: {
-            id: result.statusCode === 200 ? 3 : 4, // 3: Accepted, 4: some error
-            description: result.statusCode === 200 ? 'Accepted' : 'Compilation or Runtime Error'
+    const submission = await response.json();
+    let result;
+    // Poll for result
+    while(true) {
+        const resultResponse = await fetch(`https://judge0-ce.p.rapidapi.com/submissions/${submission.token}?base64_encoded=false&fields=*`, {
+             headers: {
+                'X-RapidAPI-Key': process.env.RAPIDAPI_KEY || '',
+                'X-RapidAPI-Host': 'judge0-ce.p.rapidapi.com'
+            },
+        });
+        result = await resultResponse.json();
+        if (result.status.id > 2) { // Not in Queue or Processing
+            break;
         }
+        await new Promise(resolve => setTimeout(resolve, 250)); // wait 250ms
     }
-
-    if (result.error) {
-        data.stderr = result.error;
+    
+    const data: SubmissionResult = {
+        stdout: result.stdout,
+        time: result.time,
+        memory: result.memory,
+        stderr: result.stderr,
+        token: result.token,
+        compile_output: result.compile_output,
+        message: result.message,
+        status: {
+            id: result.status.id,
+            description: result.status.description
+        }
     }
 
 
@@ -102,18 +112,4 @@ export async function compileCode(prevState: ActionState, formData: FormData): P
       data: null,
     };
   }
-}
-
-function mapLanguageToJdoodle(languageId: number): string {
-    switch(languageId) {
-        case 63: return 'nodejs'; // Javascript
-        case 71: return 'python3';
-        case 74: return 'typescript';
-        case 54: return 'cpp';
-        case 62: return 'java';
-        case 51: return 'csharp';
-        case 60: return 'go';
-        case 73: return 'rust';
-        default: return 'nodejs';
-    }
 }

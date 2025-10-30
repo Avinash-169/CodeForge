@@ -1,13 +1,9 @@
 import { Compiler } from "@/components/compiler/Compiler";
-import { SidebarProvider, Sidebar, SidebarInset, SidebarContent, SidebarHeader, SidebarTrigger } from "@/components/ui/sidebar";
-import AIChat from "@/components/compiler/AIChat";
 
 export default function Home() {
   return (
-    <SidebarProvider>
       <div className="min-h-screen bg-background text-foreground flex flex-col">
         <header className="border-b sticky top-0 bg-background/95 backdrop-blur-sm z-10 flex items-center gap-4 px-4 h-14">
-          <SidebarTrigger className="md:hidden" />
           <div className="flex items-center gap-2">
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -28,19 +24,9 @@ export default function Home() {
             </h1>
           </div>
         </header>
-        <div className="flex flex-1">
-          <Sidebar collapsible="icon">
-            <SidebarContent>
-              <AIChat />
-            </SidebarContent>
-          </Sidebar>
-          <SidebarInset>
-            <main className="flex-grow container mx-auto p-4 flex flex-col">
-              <Compiler />
-            </main>
-          </SidebarInset>
-        </div>
+        <main className="flex-grow container mx-auto p-4 flex flex-col">
+          <Compiler />
+        </main>
       </div>
-    </SidebarProvider>
   );
 }

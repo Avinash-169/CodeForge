@@ -3,15 +3,15 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Send } from 'lucide-react';
 import { editCode } from '@/ai/flows/edit-code';
 import { useToast } from '@/hooks/use-toast';
 import { LANGUAGES } from '@/lib/languages';
 
 type AIChatProps = {
-  code?: string;
-  setCode?: (code: string) => void;
+  code: string;
+  setCode: (code: string) => void;
 };
 
 type Message = {
@@ -26,19 +26,20 @@ export default function AIChat({ code, setCode }: AIChatProps) {
   const { toast } = useToast();
 
   const handleSendMessage = async () => {
-    if (!prompt.trim() || !code || !setCode) return;
+    if (!prompt.trim()) return;
 
     const userMessage: Message = { role: 'user', content: prompt };
     setMessages((prev) => [...prev, userMessage]);
+    const currentPrompt = prompt;
     setPrompt('');
     setIsLoading(true);
 
     try {
-      const currentLanguage = LANGUAGES.find(lang => code.includes(lang.template.split('(')[0]))?.name || 'javascript';
+      const currentLanguage = LANGUAGES.find(lang => code.startsWith(lang.template.substring(0,2)))?.name || 'javascript';
 
       const result = await editCode({
         code: code,
-        instruction: prompt,
+        instruction: currentPrompt,
         language: currentLanguage
       });
 
@@ -64,12 +65,13 @@ export default function AIChat({ code, setCode }: AIChatProps) {
   };
 
   return (
-    <div className="flex flex-col h-full">
+    <Card className="flex flex-col h-full">
       <CardHeader>
         <CardTitle>AI Assistant</CardTitle>
+        <CardDescription>Use AI to edit your code. It's like magic!</CardDescription>
       </CardHeader>
       <CardContent className="flex-grow flex flex-col gap-4">
-        <div className="flex-grow space-y-4 overflow-y-auto p-1">
+        <div className="flex-grow space-y-4 overflow-y-auto p-1 max-h-60">
           {messages.map((msg, index) => (
             <div key={index} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
               <div className={`rounded-lg px-3 py-2 ${msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
@@ -105,6 +107,6 @@ export default function AIChat({ code, setCode }: AIChatProps) {
           </Button>
         </div>
       </CardContent>
-    </div>
+    </Card>
   );
 }

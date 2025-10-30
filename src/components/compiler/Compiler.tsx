@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useTransition } from 'react';
+import { useState, useEffect, useTransition, useCallback } from 'react';
 import { useFormState } from 'react-dom';
 import { suggestProgrammingLanguage } from '@/ai/flows/suggest-programming-language';
 import { compileCode } from '@/app/actions';
@@ -10,10 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { OutputDisplay } from './OutputDisplay';
-import { Code, Lightbulb, Loader2, Play, Trash2 } from 'lucide-react';
+import { Code, Lightbulb, Loader2, Play, Sparkles, Trash2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { useSidebar } from '../ui/sidebar';
 import AIChat from './AIChat';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 const initialState = {
   message: '',
@@ -28,8 +28,7 @@ export function Compiler() {
   const [isPending, startTransition] = useTransition();
   const [isSuggesting, setIsSuggesting] = useState(false);
   const { toast } = useToast();
-  const { open: sidebarOpen } = useSidebar();
-
+  const [isAiChatOpen, setIsAiChatOpen] = useState(false);
 
   useEffect(() => {
     if (state.message && state.error) {
@@ -75,6 +74,10 @@ export function Compiler() {
     }
   };
 
+  const handleSetCode = useCallback((newCode: string) => {
+    setCode(newCode);
+  }, []);
+
   return (
     <div className="flex flex-col h-full gap-4">
       <Card>
@@ -95,6 +98,10 @@ export function Compiler() {
                     ))}
                 </SelectContent>
                 </Select>
+                 <Button onClick={() => setIsAiChatOpen(prev => !prev)} variant="outline">
+                  <Sparkles />
+                  AI Edit
+                </Button>
                 <div className="flex-grow" />
                 <Button onClick={handleSuggestLanguage} variant="outline" disabled={isSuggesting || isPending}>
                     {isSuggesting ? <Loader2 className="animate-spin" /> : <Lightbulb />}
@@ -112,26 +119,29 @@ export function Compiler() {
         </CardContent>
       </Card>
       
-      <div className={`grid ${sidebarOpen ? 'md:grid-cols-1 lg:grid-cols-2' : 'md:grid-cols-2'} gap-4 flex-grow min-h-0`}>
-        <form id="code-form" action={(formData) => startTransition(() => formAction(formData))} className="flex flex-col h-full">
-          <input type="hidden" name="languageId" value={language.id} />
-          <Textarea
-            name="sourceCode"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="Enter your code here"
-            className="font-code text-base flex-grow w-full h-full min-h-[400px] lg:min-h-[600px] resize-none"
-            spellCheck="false"
-          />
-        </form>
+      <div className={`grid md:grid-cols-2 gap-4 flex-grow min-h-0`}>
+        <div className="flex flex-col gap-4">
+            <Collapsible open={isAiChatOpen} onOpenChange={setIsAiChatOpen}>
+                <CollapsibleContent>
+                    <AIChat code={code} setCode={handleSetCode} />
+                </CollapsibleContent>
+            </Collapsible>
+            <form id="code-form" action={(formData) => startTransition(() => formAction(formData))} className="flex flex-col h-full">
+              <input type="hidden" name="languageId" value={language.id} />
+              <Textarea
+                name="sourceCode"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="Enter your code here"
+                className="font-code text-base flex-grow w-full h-full min-h-[400px] lg:min-h-[600px] resize-none"
+                spellCheck="false"
+              />
+            </form>
+        </div>
         <div className="h-full min-h-[400px] lg:min-h-[600px]">
             <OutputDisplay data={state.data} isLoading={isPending} code={code} languageName={language.name} />
         </div>
       </div>
-       {/* This is a temporary container for the AIChat until we can place it in the sidebar */}
-       <div className="hidden">
-        <AIChat code={code} setCode={setCode} />
-       </div>
     </div>
   );
 }
