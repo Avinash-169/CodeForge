@@ -52,15 +52,16 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
     fontSize: '1rem',
     lineHeight: '1.5rem',
     padding: '1rem',
+    paddingLeft: '4.5rem',
     margin: 0,
     border: 0,
-    boxSizing: 'border-box',
     whiteSpace: 'pre',
     overflowWrap: 'normal',
+    overflow: 'hidden',
   };
 
   return (
-    <div className="relative flex-grow w-full h-full min-h-[400px] lg:min-h-0 bg-[#1d1f21] rounded-md overflow-hidden">
+    <div className="relative flex-grow w-full h-full min-h-[400px] lg:min-h-0 bg-[#1d1f21] rounded-md overflow-auto">
       {/* Transparent TextArea for typing */}
       <textarea
         ref={textareaRef}
@@ -72,15 +73,15 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
         className="absolute inset-0 w-full h-full bg-transparent text-white caret-white resize-none outline-none z-10"
         style={{
           ...sharedEditorStyle,
-          paddingLeft: '4.5rem',
           color: 'transparent',
+          boxSizing: 'border-box'
         }}
         spellCheck="false"
         wrap="off"
       />
 
       {/* Syntax Highlight Layer */}
-      <div className="absolute inset-0 w-full h-full overflow-auto pointer-events-none" aria-hidden="true">
+      <div className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
         <SyntaxHighlighter
           ref={preRef}
           language={language}
@@ -90,8 +91,7 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
             width: '100%',
             height: '100%',
             backgroundColor: 'transparent',
-            paddingLeft: '4.5rem',
-            overflow: 'hidden',
+            boxSizing: 'border-box'
           }}
           codeTagProps={{
             style: {
