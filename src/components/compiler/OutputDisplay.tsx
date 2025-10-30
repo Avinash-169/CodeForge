@@ -105,7 +105,7 @@ export function OutputDisplay({ data, isLoading, code, languageName, stdin, setS
         <div className="flex justify-between items-start flex-wrap gap-2">
             <div>
                 <CardTitle>Result</CardTitle>
-                {data && (
+                {data?.status && (
                   <div className="flex items-center gap-2 mt-2 flex-wrap">
                       <Badge variant={getStatusBadgeVariant(data.status.id)}>{data.status.description}</Badge>
                       {data.time && <Badge variant="secondary">Time: {data.time}s</Badge>}

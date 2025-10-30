@@ -42,7 +42,7 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
         setHistory(newHistory);
         setHistoryIndex(newHistory.length - 1);
     }
-  }, [code]);
+  }, [code, history, historyIndex]);
 
   const updateCodeAndHistory = (newCode: string, cursorOffset: number = 0) => {
     const newHistory = history.slice(0, historyIndex + 1);
@@ -142,7 +142,8 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
     height: '100%',
     boxSizing: 'border-box',
     backgroundColor: 'transparent',
-    overflow: 'auto'
+    overflow: 'auto',
+    letterSpacing: 'normal',
   };
 
   const lineNumberWidth = '3rem';
@@ -212,7 +213,8 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
           top: 0,
           paddingTop: '1rem',
           height: '100%',
-          boxSizing: 'border-box'
+          boxSizing: 'border-box',
+          zIndex: 2,
         }}
       >
         {code + ' \n'}
