@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, CSSProperties } from 'react';
 import { Light as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { tomorrowNight } from 'react-syntax-highlighter/dist/esm/styles/hljs';
 import js from 'react-syntax-highlighter/dist/esm/languages/hljs/javascript';
@@ -42,22 +42,48 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
     handleScroll();
   }, [code]);
 
-  const editorStyles: React.CSSProperties = {
-    position: 'absolute',
-    inset: 0,
-    width: '100%',
-    height: '100%',
-    padding: '1rem',
-    margin: 0,
+  const sharedEditorStyles: CSSProperties = {
     fontFamily: '"Source Code Pro", monospace',
-    fontSize: '1rem', // 16px
-    lineHeight: '1.5', // 24px
+    fontSize: '1rem',
+    lineHeight: '1.5',
     whiteSpace: 'pre',
     overflowWrap: 'normal',
     wordSpacing: 'normal',
     wordBreak: 'normal',
     tabSize: 4,
     hyphens: 'none',
+    margin: 0,
+    width: '100%',
+    height: '100%',
+  };
+
+  const highlighterPadding = '1rem';
+  const lineNumberWidth = '3.5rem';
+
+  const textareaStyles: CSSProperties = {
+    ...sharedEditorStyles,
+    position: 'absolute',
+    inset: 0,
+    paddingTop: highlighterPadding,
+    paddingRight: highlighterPadding,
+    paddingBottom: highlighterPadding,
+    paddingLeft: `calc(${lineNumberWidth} + ${highlighterPadding})`,
+    backgroundColor: 'transparent',
+    color: 'transparent',
+    caretColor: 'white',
+    resize: 'none',
+    outline: 'none',
+    zIndex: 1,
+  };
+
+  const syntaxHighlighterStyles: CSSProperties = {
+    ...sharedEditorStyles,
+    position: 'relative',
+    padding: highlighterPadding,
+    overflow: 'hidden',
+    backgroundColor: 'transparent',
+    pointerEvents: 'none',
+    zIndex: 0,
   };
 
   return (
@@ -72,9 +98,7 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
         onScroll={handleScroll}
         placeholder="Enter your code here"
         className="bg-transparent text-transparent caret-white resize-none outline-none z-10"
-        style={{
-            ...editorStyles,
-        }}
+        style={textareaStyles}
         spellCheck="false"
         wrap="off"
       />
@@ -83,12 +107,7 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
         ref={preRef}
         language={language}
         style={tomorrowNight}
-        customStyle={{
-          ...editorStyles,
-          overflow: 'hidden',
-          backgroundColor: 'transparent',
-          pointerEvents: 'none',
-        }}
+        customStyle={syntaxHighlighterStyles}
         codeTagProps={{
           style: {
             fontFamily: 'inherit',
@@ -99,12 +118,12 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
         showLineNumbers
         wrapLines={false}
         lineNumberStyle={{
-          opacity: 0.5,
-          userSelect: 'none',
-          minWidth: '3.5rem',
-          width: '3.5rem',
+          minWidth: lineNumberWidth,
+          width: lineNumberWidth,
           paddingRight: '1rem',
           textAlign: 'left',
+          color: 'rgba(255, 255, 255, 0.3)',
+          userSelect: 'none',
           boxSizing: 'content-box',
         }}
       >
