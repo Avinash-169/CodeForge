@@ -44,7 +44,7 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
 
   return (
     <div 
-      className="relative flex-grow w-full h-full min-h-[400px] lg:min-h-0 bg-[#1d1f21] rounded-md overflow-hidden font-code text-base leading-6"
+      className="relative flex-grow w-full h-full min-h-[400px] bg-[#1d1f21] rounded-md overflow-hidden font-code text-base leading-6"
       style={{
         '--editor-padding': '1rem',
         '--line-number-width': '3.5rem',
@@ -58,7 +58,7 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
         onChange={(e) => setCode(e.target.value)}
         onScroll={handleScroll}
         placeholder="Enter your code here"
-        className="absolute inset-0 w-full h-full bg-transparent text-transparent caret-white resize-none outline-none z-10 p-[var(--editor-padding)] pl-[var(--editor-padding-left)]"
+        className="absolute inset-0 w-full h-full bg-transparent text-transparent caret-white resize-none outline-none z-10 p-[var(--editor-padding)] pl-[var(--editor-padding-left)] font-code text-base leading-6"
         spellCheck="false"
         wrap="off"
       />

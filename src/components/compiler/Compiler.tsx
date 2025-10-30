@@ -149,7 +149,7 @@ export function Compiler() {
               />
             </form>
         </div>
-        <div className="flex flex-col h-full min-h-[400px] lg:min-h-0">
+        <div className="flex flex-col h-full min-h-[400px]">
             <OutputDisplay data={state.data} isLoading={isPending} code={code} languageName={language.name} />
         </div>
       </div>
