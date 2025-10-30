@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useTransition, useCallback } from 'react';
 import { useFormState } from 'react-dom';
-import { suggestProgrammingLanguage } from '@/ai/flows/suggest-programming-language';
 import { compileCode } from '@/app/actions';
 import { LANGUAGES, type Language } from '@/lib/languages';
 import { Button } from '@/components/ui/button';
@@ -10,10 +9,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { OutputDisplay } from './OutputDisplay';
-import { Code, Lightbulb, Loader2, Play, Sparkles, Trash2 } from 'lucide-react';
+import { Code, Loader2, Play, Sparkles, Trash2, Bug } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import AIChat from './AIChat';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
+import { analyzeAndFixCode } from '@/ai/flows/analyze-and-fix-code';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const initialState = {
   message: '',
@@ -26,7 +27,8 @@ export function Compiler() {
   const [language, setLanguage] = useState<Language>(LANGUAGES[0]);
   const [state, formAction] = useFormState(compileCode, initialState);
   const [isPending, startTransition] = useTransition();
-  const [isSuggesting, setIsSuggesting] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState<{ explanation: string; fixedCode: string } | null>(null);
   const { toast } = useToast();
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
 
@@ -45,37 +47,42 @@ export function Compiler() {
     if (selectedLanguage) {
       setLanguage(selectedLanguage);
       setCode(selectedLanguage.template);
+      setAnalysisResult(null);
     }
   };
 
   const handleClearCode = () => {
     setCode(language.template);
+    setAnalysisResult(null);
   };
   
-  const handleSuggestLanguage = async () => {
+  const handleAnalyzeAndFix = async () => {
     if (!code || code.trim() === '' || code.trim() === language.template.trim()) {
-      toast({ title: 'Code is empty', description: 'Please enter some code to suggest a language.' });
+      toast({ title: 'Code is empty', description: 'Please enter some code to analyze.' });
       return;
     }
-    setIsSuggesting(true);
+    setIsAnalyzing(true);
+    setAnalysisResult(null);
     try {
-      const result = await suggestProgrammingLanguage({ codeSnippet: code });
-      const suggestedLang = LANGUAGES.find(l => l.name.toLowerCase() === result.language.toLowerCase());
-      if (suggestedLang) {
-        setLanguage(suggestedLang);
-        toast({ title: 'Language Suggested', description: `Switched to ${suggestedLang.name}.` });
+      const result = await analyzeAndFixCode({ code, language: language.name });
+      if (result.fixedCode && result.explanation) {
+        setAnalysisResult(result);
+        setCode(result.fixedCode);
+        toast({ title: 'AI Analysis Complete', description: 'Bugs have been identified and fixed.' });
       } else {
-        toast({ title: 'Suggestion Not Found', description: `Could not find a supported language matching "${result.language}".`, variant: 'destructive' });
+        toast({ title: 'Analysis Complete', description: "The AI didn't find any issues to fix.", });
       }
     } catch (error) {
-      toast({ title: 'Suggestion Failed', description: 'Could not suggest a language.', variant: 'destructive' });
+      console.error(error);
+      toast({ title: 'Analysis Failed', description: 'Could not analyze the code.', variant: 'destructive' });
     } finally {
-      setIsSuggesting(false);
+      setIsAnalyzing(false);
     }
   };
 
   const handleSetCode = useCallback((newCode: string) => {
     setCode(newCode);
+    setAnalysisResult(null);
   }, []);
 
   return (
@@ -98,14 +105,14 @@ export function Compiler() {
                     ))}
                 </SelectContent>
                 </Select>
-                 <Button onClick={() => setIsAiChatOpen(prev => !prev)} variant="outline">
+                 <Button onClick={() => setIsAiChatOpen(true)} variant="outline">
                   <Sparkles />
                   AI Edit
                 </Button>
                 <div className="flex-grow" />
-                <Button onClick={handleSuggestLanguage} variant="outline" disabled={isSuggesting || isPending}>
-                    {isSuggesting ? <Loader2 className="animate-spin" /> : <Lightbulb />}
-                    Suggest
+                <Button onClick={handleAnalyzeAndFix} variant="outline" disabled={isAnalyzing || isPending}>
+                    {isAnalyzing ? <Loader2 className="animate-spin" /> : <Bug />}
+                    Find & Fix Bugs
                 </Button>
                 <Button onClick={handleClearCode} variant="outline" disabled={isPending}>
                     <Trash2 />
@@ -121,17 +128,24 @@ export function Compiler() {
       
       <div className={`grid md:grid-cols-2 gap-4 flex-grow min-h-0`}>
         <div className="flex flex-col gap-4">
-            <Collapsible open={isAiChatOpen} onOpenChange={setIsAiChatOpen}>
-                <CollapsibleContent>
-                    <AIChat code={code} setCode={handleSetCode} />
-                </CollapsibleContent>
-            </Collapsible>
-            <form id="code-form" action={(formData) => startTransition(() => formAction(formData))} className="flex flex-col h-full">
+             {analysisResult && (
+              <Alert>
+                <Bug className="h-4 w-4" />
+                <AlertTitle>AI Bug Analysis</AlertTitle>
+                <AlertDescription>
+                  {analysisResult.explanation}
+                </AlertDescription>
+              </Alert>
+            )}
+            <form id="code-form" action={(formData) => startTransition(() => formAction(formData))} className="flex flex-col flex-grow">
               <input type="hidden" name="languageId" value={language.id} />
               <Textarea
                 name="sourceCode"
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
+                onChange={(e) => {
+                  setCode(e.target.value)
+                  if (analysisResult) setAnalysisResult(null);
+                }}
                 placeholder="Enter your code here"
                 className="font-code text-base flex-grow w-full h-full min-h-[400px] lg:min-h-[600px] resize-none"
                 spellCheck="false"
@@ -142,6 +156,11 @@ export function Compiler() {
             <OutputDisplay data={state.data} isLoading={isPending} code={code} languageName={language.name} />
         </div>
       </div>
+      <Sheet open={isAiChatOpen} onOpenChange={setIsAiChatOpen}>
+        <SheetContent className="md:max-w-md lg:max-w-lg p-0">
+           <AIChat code={code} setCode={handleSetCode} />
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

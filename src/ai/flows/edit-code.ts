@@ -36,6 +36,7 @@ const prompt = ai.definePrompt({
   input: {schema: EditCodeInputSchema},
   output: {schema: EditCodeOutputSchema},
   prompt: `You are an expert AI programming assistant. Your task is to edit the provided code based on the user's instruction.
+Ensure the code is well-formatted and respects the original indentation.
 Only output the raw, complete, edited code. Do not add any commentary, explanations, or markdown formatting around the code.
 
 Language: {{{language}}}

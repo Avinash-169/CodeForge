@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -24,6 +24,16 @@ export default function AIChat({ code, setCode }: AIChatProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, isLoading]);
+
 
   const handleSendMessage = async () => {
     if (!prompt.trim()) return;
@@ -35,7 +45,7 @@ export default function AIChat({ code, setCode }: AIChatProps) {
     setIsLoading(true);
 
     try {
-      const currentLanguage = LANGUAGES.find(lang => code.startsWith(lang.template.substring(0,2)))?.name || 'javascript';
+      const currentLanguage = LANGUAGES.find(lang => lang.id.toString() === document.querySelector<HTMLInputElement>('input[name="languageId"]')?.value)?.name || 'javascript';
 
       const result = await editCode({
         code: code,
@@ -65,16 +75,16 @@ export default function AIChat({ code, setCode }: AIChatProps) {
   };
 
   return (
-    <Card className="flex flex-col h-full">
-      <CardHeader>
+    <div className="flex flex-col h-full bg-card text-card-foreground">
+      <CardHeader className="border-b">
         <CardTitle>AI Assistant</CardTitle>
         <CardDescription>Use AI to edit your code. It's like magic!</CardDescription>
       </CardHeader>
-      <CardContent className="flex-grow flex flex-col gap-4">
-        <div className="flex-grow space-y-4 overflow-y-auto p-1 max-h-60">
+      <CardContent className="flex-grow flex flex-col gap-4 p-4">
+        <div className="flex-grow space-y-4 overflow-y-auto pr-2">
           {messages.map((msg, index) => (
             <div key={index} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-              <div className={`rounded-lg px-3 py-2 ${msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
+              <div className={`rounded-lg px-3 py-2 max-w-sm break-words ${msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
                 {msg.content}
               </div>
             </div>
@@ -86,13 +96,14 @@ export default function AIChat({ code, setCode }: AIChatProps) {
               </div>
             </div>
           )}
+          <div ref={messagesEndRef} />
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 border-t pt-4">
           <Textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="e.g. 'add a comment at the top'"
-            rows={2}
+            rows={3}
             className="resize-none"
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
@@ -102,11 +113,11 @@ export default function AIChat({ code, setCode }: AIChatProps) {
             }}
             disabled={isLoading}
           />
-          <Button onClick={handleSendMessage} disabled={isLoading || !prompt.trim()}>
+          <Button onClick={handleSendMessage} disabled={isLoading || !prompt.trim()} size="icon">
             {isLoading ? <Loader2 className="animate-spin" /> : <Send />}
           </Button>
         </div>
       </CardContent>
-    </Card>
+    </div>
   );
 }
