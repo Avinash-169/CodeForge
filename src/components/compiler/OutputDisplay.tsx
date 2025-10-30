@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -22,9 +22,23 @@ type OutputDisplayProps = {
 };
 
 export function OutputDisplay({ data, isLoading, code, languageName, stdin, setStdin }: OutputDisplayProps) {
+  const [activeTab, setActiveTab] = useState('output');
   const [isAskingAI, setIsAskingAI] = useState(false);
   const [aiExplanation, setAiExplanation] = useState<string | null>(null);
   const { toast } = useToast();
+
+  useEffect(() => {
+    if (data) {
+      if (data.compile_output) {
+        setActiveTab('compilation');
+      } else if (data.stderr) {
+        setActiveTab('error');
+      } else {
+        setActiveTab('output');
+      }
+      setAiExplanation(null); // Clear previous AI explanation on new result
+    }
+  }, [data]);
 
   const getStatusBadgeVariant = (statusId: number) => {
     if (statusId <= 2) return 'secondary'; // In Queue or Processing
@@ -101,8 +115,8 @@ export function OutputDisplay({ data, isLoading, code, languageName, stdin, setS
             </div>
             {hasError && (
               <Button onClick={handleAskAI} variant="outline" size="sm" disabled={isAskingAI}>
-                {isAskingAI ? <Loader2 className="animate-spin" /> : <Sparkles />}
-                Ask AI for Errors
+                {isAskingAI ? <Loader2 className="animate-spin h-5 w-5 mr-2" /> : <Sparkles className="mr-2" />}
+                Ask AI to Explain
               </Button>
             )}
         </div>
@@ -122,7 +136,7 @@ export function OutputDisplay({ data, isLoading, code, languageName, stdin, setS
                 )}
             </div>
         )}
-        <Tabs defaultValue="output" className="flex-grow flex flex-col min-h-0">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-grow flex flex-col min-h-0">
           <TabsList className="w-full grid grid-cols-4">
             <TabsTrigger value="input">Input</TabsTrigger>
             <TabsTrigger value="output">Output</TabsTrigger>
@@ -142,7 +156,7 @@ export function OutputDisplay({ data, isLoading, code, languageName, stdin, setS
           </TabsContent>
           <TabsContent value="error" className="flex-grow mt-2 relative">
             {renderContent(data?.stderr ?? null, "No error output (stderr).")}
-          </TabsContent>
+          </Tabs-Content>
            <TabsContent value="compilation" className="flex-grow mt-2 relative">
             {renderContent(data?.compile_output ?? null, "No compilation output.")}
           </TabsContent>
