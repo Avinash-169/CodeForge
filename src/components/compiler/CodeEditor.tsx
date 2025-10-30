@@ -42,7 +42,6 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
     handleScroll();
   }, [code]);
 
-  // These styles must be perfectly synchronized between the textarea and the highlighter
   const sharedEditorStyle: React.CSSProperties = {
     fontFamily: '"Source Code Pro", monospace',
     fontSize: '1rem',
@@ -67,7 +66,6 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
         className="absolute inset-0 w-full h-full bg-transparent text-transparent caret-white resize-none outline-none z-10"
         style={{
           ...sharedEditorStyle,
-          // Match padding exactly, especially for the line number gutter
           paddingLeft: '3.5rem',
         }}
         spellCheck="false"
@@ -84,7 +82,6 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
             height: '100%',
             backgroundColor: '#1d1f21',
             paddingLeft: '3.5rem',
-            // Hide the syntaxhighlighter's own scrollbar
             overflow: 'hidden',
           }}
           codeTagProps={{
@@ -100,7 +97,6 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
             opacity: 0.5,
             userSelect: 'none',
             paddingRight: '1rem',
-            // Ensure the line number gutter does not affect text alignment
             width: '3.5rem',
             textAlign: 'left'
           }}
