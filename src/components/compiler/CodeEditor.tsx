@@ -42,14 +42,27 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
     handleScroll();
   }, [code]);
 
+  const editorStyles: React.CSSProperties = {
+    position: 'absolute',
+    inset: 0,
+    width: '100%',
+    height: '100%',
+    padding: '1rem',
+    margin: 0,
+    fontFamily: '"Source Code Pro", monospace',
+    fontSize: '1rem', // 16px
+    lineHeight: '1.5', // 24px
+    whiteSpace: 'pre',
+    overflowWrap: 'normal',
+    wordSpacing: 'normal',
+    wordBreak: 'normal',
+    tabSize: 4,
+    hyphens: 'none',
+  };
+
   return (
     <div 
-      className="relative flex-grow w-full h-full min-h-[400px] bg-[#1d1f21] rounded-md overflow-hidden font-code text-base leading-6"
-      style={{
-        '--editor-padding': '1rem',
-        '--line-number-width': '3.5rem',
-        '--editor-padding-left': 'calc(var(--editor-padding) + var(--line-number-width))',
-      } as React.CSSProperties}
+      className="relative flex-grow w-full h-full min-h-[400px] bg-[#1d1f21] rounded-md overflow-hidden"
     >
       <textarea
         ref={textareaRef}
@@ -58,7 +71,10 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
         onChange={(e) => setCode(e.target.value)}
         onScroll={handleScroll}
         placeholder="Enter your code here"
-        className="absolute inset-0 w-full h-full bg-transparent text-transparent caret-white resize-none outline-none z-10 p-[var(--editor-padding)] pl-[var(--editor-padding-left)] font-code text-base leading-6"
+        className="bg-transparent text-transparent caret-white resize-none outline-none z-10"
+        style={{
+            ...editorStyles,
+        }}
         spellCheck="false"
         wrap="off"
       />
@@ -68,12 +84,7 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
         language={language}
         style={tomorrowNight}
         customStyle={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          padding: 'var(--editor-padding)',
-          margin: 0,
+          ...editorStyles,
           overflow: 'hidden',
           backgroundColor: 'transparent',
           pointerEvents: 'none',
@@ -90,7 +101,8 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
         lineNumberStyle={{
           opacity: 0.5,
           userSelect: 'none',
-          width: 'var(--line-number-width)',
+          minWidth: '3.5rem',
+          width: '3.5rem',
           paddingRight: '1rem',
           textAlign: 'left',
           boxSizing: 'content-box',
