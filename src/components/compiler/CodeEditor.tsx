@@ -49,14 +49,14 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
     lineHeight: '1.5rem',
     padding: '1rem',
     margin: 0,
-    border: '0',
+    border: 0,
     boxSizing: 'border-box',
     whiteSpace: 'pre',
-    overflowWrap: 'normal'
+    overflowWrap: 'normal',
   };
 
   return (
-    <div className="relative flex-grow w-full h-full min-h-[400px] lg:min-h-[600px] bg-[#1d1f21] rounded-md">
+    <div className="relative flex-grow w-full h-full min-h-[400px] lg:min-h-[600px] bg-[#1d1f21] rounded-md overflow-hidden">
       <textarea
         ref={textareaRef}
         name="sourceCode"
@@ -65,11 +65,15 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
         onScroll={handleScroll}
         placeholder="Enter your code here"
         className="absolute inset-0 w-full h-full bg-transparent text-transparent caret-white resize-none outline-none z-10"
-        style={sharedEditorStyle}
+        style={{
+          ...sharedEditorStyle,
+          // Match padding exactly, especially for the line number gutter
+          paddingLeft: '3.5rem',
+        }}
         spellCheck="false"
         wrap="off"
       />
-      <div className="absolute inset-0 w-full h-full rounded-md overflow-hidden" aria-hidden="true">
+      <div className="absolute inset-0 w-full h-full overflow-auto" aria-hidden="true">
         <SyntaxHighlighter
           ref={preRef}
           language={language}
@@ -79,16 +83,27 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
             width: '100%',
             height: '100%',
             backgroundColor: '#1d1f21',
-            overflow: 'auto', // Use auto to allow scrolling
+            paddingLeft: '3.5rem',
+            // Hide the syntaxhighlighter's own scrollbar
+            overflow: 'hidden',
           }}
           codeTagProps={{
              style: {
-                fontFamily: 'inherit'
+                fontFamily: 'inherit',
+                lineHeight: 'inherit',
+                fontSize: 'inherit'
              }
           }}
           showLineNumbers
           wrapLines={false} 
-          lineNumberStyle={{ opacity: 0.5, userSelect: 'none' }}
+          lineNumberStyle={{
+            opacity: 0.5,
+            userSelect: 'none',
+            paddingRight: '1rem',
+            // Ensure the line number gutter does not affect text alignment
+            width: '3.5rem',
+            textAlign: 'left'
+          }}
         >
           {code + ' \n'}
         </SyntaxHighlighter>
