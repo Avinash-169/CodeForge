@@ -38,9 +38,10 @@ const prompt = ai.definePrompt({
   input: {schema: AnalyzeAndFixCodeInputSchema},
   output: {schema: AnalyzeAndFixCodeOutputSchema},
   prompt: `You are an expert AI programming assistant. Your task is to analyze the provided code for any bugs, syntax errors, or logical issues.
+
 If you find any issues:
 1. Provide a simple, friendly explanation of the bugs you found and how you fixed them.
-2. Provide the complete, corrected code with the fixes applied. Ensure the code is well-formatted.
+2. Provide the complete, corrected code with the fixes applied. **Crucially, you must preserve the original code's indentation and formatting style.**
 If you do not find any issues, set the explanation to a confirmation that no bugs were found and return the original code in the fixedCode field.
 
 Language: {{{language}}}

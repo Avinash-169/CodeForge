@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useTransition, useCallback } from 'react';
+import { useState, useEffect, useTransition } from 'react';
 import { useFormState } from 'react-dom';
 import { compileCode } from '@/app/actions';
 import { LANGUAGES, type Language } from '@/lib/languages';
@@ -32,8 +32,6 @@ export function Compiler() {
   const [analysisResult, setAnalysisResult] = useState<{ explanation: string; fixedCode: string } | null>(null);
   const { toast } = useToast();
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
-  const [animateRun, setAnimateRun] = useState(false);
-  const [animateAnalyze, setAnimateAnalyze] = useState(false);
 
   useEffect(() => {
     if (state.message && state.error) {
@@ -64,7 +62,6 @@ export function Compiler() {
       toast({ title: 'Code is empty', description: 'Please enter some code to analyze.' });
       return;
     }
-    setAnimateAnalyze(true);
     setIsAnalyzing(true);
     setAnalysisResult(null);
     try {
@@ -84,14 +81,10 @@ export function Compiler() {
     }
   };
 
-  const handleSetCode = useCallback((newCode: string) => {
+  const handleSetCode = (newCode: string) => {
     setCode(newCode);
     setAnalysisResult(null);
-  }, []);
-  
-  const onRunClick = (e: React.MouseEvent) => {
-    setAnimateRun(true);
-  }
+  };
 
   const onFormSubmit = (formData: FormData) => {
     startTransition(() => formAction(formData));
@@ -127,8 +120,6 @@ export function Compiler() {
                     onClick={handleAnalyzeAndFix} 
                     variant="outline" 
                     disabled={isAnalyzing || isPending}
-                    className={`relative overflow-hidden ${animateAnalyze ? 'animate-shine' : ''}`}
-                    onAnimationEnd={() => setAnimateAnalyze(false)}
                 >
                     {isAnalyzing ? <Loader2 className="animate-spin" /> : <Bug />}
                     Find & Fix Bugs
@@ -141,9 +132,7 @@ export function Compiler() {
                     type="submit" 
                     form="code-form" 
                     disabled={isPending} 
-                    className={`bg-accent hover:bg-accent/90 text-accent-foreground relative overflow-hidden ${animateRun ? 'animate-shine' : ''}`}
-                    onAnimationEnd={() => setAnimateRun(false)}
-                    onClick={onRunClick}
+                    className="bg-accent hover:bg-accent/90 text-accent-foreground"
                 >
                     {isPending ? <Loader2 className="animate-spin" /> : <Play />}
                     Run
