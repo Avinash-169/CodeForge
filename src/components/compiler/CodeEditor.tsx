@@ -43,6 +43,12 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
     handleScroll();
   }, [code]);
 
+  const editorStyle = {
+    fontSize: '1rem',
+    lineHeight: '1.5rem',
+    fontFamily: '"Source Code Pro", monospace',
+  };
+
   return (
     <div className="relative flex-grow w-full h-full min-h-[400px] lg:min-h-[600px]">
       <Textarea
@@ -52,7 +58,8 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
         onChange={(e) => setCode(e.target.value)}
         onScroll={handleScroll}
         placeholder="Enter your code here"
-        className="font-code text-base absolute inset-0 w-full h-full p-4 bg-transparent text-transparent caret-white resize-none z-10"
+        className="font-code absolute inset-0 w-full h-full p-4 bg-transparent text-transparent caret-white resize-none z-10"
+        style={editorStyle}
         spellCheck="false"
       />
       <div className="absolute inset-0 w-full h-full rounded-md overflow-hidden bg-[#1d1f21]" aria-hidden="true">
@@ -61,13 +68,11 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
           language={language}
           style={tomorrowNight}
           customStyle={{
+            ...editorStyle,
             width: '100%',
             height: '100%',
             margin: 0,
             padding: '1rem',
-            fontSize: '0.9375rem',
-            lineHeight: '1.5rem',
-            fontFamily: '"Source Code Pro", monospace',
             backgroundColor: '#1d1f21',
             overflow: 'hidden',
           }}
@@ -77,10 +82,10 @@ export function CodeEditor({ language, code, setCode }: CodeEditorProps) {
              }
           }}
           showLineNumbers
-          wrapLines={false} // Disable built-in wrapping to sync with textarea
+          wrapLines={false} 
           lineNumberStyle={{ opacity: 0.5, userSelect: 'none' }}
         >
-          {code + ' '}
+          {code + ' \n'}
         </SyntaxHighlighter>
       </div>
     </div>
